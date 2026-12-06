@@ -3,11 +3,17 @@
 -- No dataset has been loaded or verified yet.
 
 SELECT COUNT(*) AS row_count,
-       COUNT(*) FILTER (WHERE order_id IS NULL) AS missing_order_id,
+       COUNT(*) FILTER (WHERE order_id IS NULL OR BTRIM(order_id) = '') AS missing_order_id,
        COUNT(*) FILTER (WHERE category IS NULL OR BTRIM(category) = '') AS missing_category,
        COUNT(*) FILTER (WHERE status IS NULL OR BTRIM(status) = '') AS missing_status,
-       COUNT(*) FILTER (WHERE quantity IS NULL OR quantity <= 0) AS review_quantity,
-       COUNT(*) FILTER (WHERE unit_price IS NULL OR unit_price < 0) AS review_price
+       COUNT(*) FILTER (
+           WHERE quantity IS NULL OR quantity <= 0
+              OR CAST(quantity AS TEXT) IN ('NaN', 'Infinity', '-Infinity')
+       ) AS review_quantity,
+       COUNT(*) FILTER (
+           WHERE unit_price IS NULL OR unit_price < 0
+              OR CAST(unit_price AS TEXT) IN ('NaN', 'Infinity', '-Infinity')
+       ) AS review_price
 FROM cafe_sales;
 
 -- Inspect observed status labels before defining completed orders.
