@@ -9,14 +9,15 @@ business findings have been validated. The included sample is synthetic.
 ## Run the demonstration
 
 Use PostgreSQL 14 or newer with the psql command-line client. Create a development
-database once, then run the three scripts in the same connection:
+database once, then run the four scripts in the same connection:
 
 ```sh
 createdb cafe_analysis
 psql -X -v ON_ERROR_STOP=1 -d cafe_analysis \
   -f sql/sample_data.sql \
   -f sql/data_quality.sql \
-  -f sql/category_revenue.sql
+  -f sql/category_revenue.sql \
+  -f sql/order_value.sql
 ```
 
 The sample creates a temporary table. Its data and the analysis views disappear
@@ -33,6 +34,17 @@ Expected **synthetic** category results (amounts have no assigned currency):
 The audit reports 15 input rows, 6 included rows, 9 excluded rows and total revenue
 of 375. Its reconciliation difference should be zero. These fixture values are
 examples, not evidence about a real café.
+
+### Average order value in the synthetic sample
+
+The six included lines belong to four orders. Order `1001` has two Coffee lines
+and one Bakery line, which together contribute 175. The other order values are
+150, 50 and 0. The average order value is therefore **375 / 4 = 93.75**.
+
+The [order value query](sql/order_value.sql) counts each order ID once across
+categories. An order with at least one eligible line counts, and only its eligible
+lines contribute to its value. A free order counts in the average. With no
+eligible orders, the query returns zero orders, zero revenue and a `NULL` average.
 
 ## Input contract and metric rules
 
