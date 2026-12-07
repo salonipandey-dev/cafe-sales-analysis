@@ -9,7 +9,7 @@ business findings have been validated. The included sample is synthetic.
 ## Run the demonstration
 
 Use PostgreSQL 14 or newer with the psql command-line client. Create a development
-database once, then run the four scripts in the same connection:
+database once, then run the five scripts in the same connection:
 
 ```sh
 createdb cafe_analysis
@@ -17,7 +17,8 @@ psql -X -v ON_ERROR_STOP=1 -d cafe_analysis \
   -f sql/sample_data.sql \
   -f sql/data_quality.sql \
   -f sql/category_revenue.sql \
-  -f sql/order_value.sql
+  -f sql/order_value.sql \
+  -f sql/basket_mix.sql
 ```
 
 The sample creates a temporary table. Its data and the analysis views disappear
@@ -45,6 +46,24 @@ The [order value query](sql/order_value.sql) counts each order ID once across
 categories. An order with at least one eligible line counts, and only its eligible
 lines contribute to its value. A free order counts in the average. With no
 eligible orders, the query returns zero orders, zero revenue and a `NULL` average.
+
+### Basket mix
+
+How much revenue comes from orders spanning multiple categories? The
+[basket mix query](sql/basket_mix.sql) groups eligible lines by order ID before
+counting distinct categories. Repeated lines from one category still form a
+single-category order.
+
+| Basket type | Orders | Gross revenue | Revenue share |
+| --- | ---: | ---: | ---: |
+| Single category | 3 | 200 | 53.33% |
+| Mixed category | 1 | 175 | 46.67% |
+
+In the synthetic sample, order `1001` combines Coffee and Bakery. It accounts
+for one of four orders and 46.67% of gross revenue. Both groups together account
+for all four orders and all 375 units of revenue. The free Coffee order counts
+in the single-category group. A group appears only when it contains an eligible
+order. If total revenue is zero, revenue shares are `NULL`.
 
 ## Input contract and metric rules
 
