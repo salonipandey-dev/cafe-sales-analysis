@@ -9,7 +9,7 @@ business findings have been validated. The included sample is synthetic.
 ## Run the demonstration
 
 Use PostgreSQL 14 or newer with the psql command-line client. Create a development
-database once, then run the five scripts in the same connection:
+database once, then run the six scripts in the same connection:
 
 ```sh
 createdb cafe_analysis
@@ -18,7 +18,8 @@ psql -X -v ON_ERROR_STOP=1 -d cafe_analysis \
   -f sql/data_quality.sql \
   -f sql/category_revenue.sql \
   -f sql/order_value.sql \
-  -f sql/basket_mix.sql
+  -f sql/basket_mix.sql \
+  -f sql/category_pairs.sql
 ```
 
 The sample creates a temporary table. Its data and the analysis views disappear
@@ -64,6 +65,17 @@ for one of four orders and 46.67% of gross revenue. Both groups together account
 for all four orders and all 375 units of revenue. The free Coffee order counts
 in the single-category group. A group appears only when it contains an eligible
 order. If total revenue is zero, revenue shares are `NULL`.
+
+### Category co-occurrence
+
+The [category pairs query](sql/category_pairs.sql) counts each unordered category
+pair once per eligible order. Support is the percentage of all eligible orders
+containing both categories, including single-category orders in the denominator.
+Repeated lines do not inflate pair counts.
+
+In the synthetic sample, Bakery and Coffee share one of four orders, giving
+25% support. This is a demonstration, not a validated recommendation for a
+real café. An input without mixed-category orders returns no pairs.
 
 ## Input contract and metric rules
 
