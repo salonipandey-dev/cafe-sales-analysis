@@ -73,9 +73,32 @@ pair once per eligible order. Support is the percentage of all eligible orders
 containing both categories, including single-category orders in the denominator.
 Repeated lines do not inflate pair counts.
 
-In the synthetic sample, Bakery and Coffee share one of four orders, giving
-25% support. This is a demonstration, not a validated recommendation for a
-real café. An input without mixed-category orders returns no pairs.
+The query also reports each category's order count, directional confidence and
+lift. For a pair A and B, let N be all eligible orders, nA and nB the orders with
+each category, and nAB the orders containing both:
+
+| Metric | Formula | Meaning |
+| --- | --- | --- |
+| Support | `100 * nAB / N` | Percentage of all eligible orders containing both |
+| Confidence A → B | `100 * nAB / nA` | Percentage of A orders that also contain B |
+| Confidence B → A | `100 * nAB / nB` | Percentage of B orders that also contain A |
+| Lift | `nAB * N / (nA * nB)` | Observed pairing relative to independent occurrence |
+
+Confidence can differ by direction. Lift above 1 means the categories occur
+together more often than expected under independence, 1 matches that baseline,
+and below 1 means less often. Percentages are rounded to two decimals; lift is
+rounded to four decimals and calculated from the unrounded counts. These metrics
+describe association and do not establish that promoting a pair will cause sales.
+
+In the synthetic sample, Bakery and Coffee each appear in two of four orders and
+share one order. Support is 25%, confidence is 50% in both directions, and lift
+is 1.0000. This is a demonstration, not a validated recommendation for a real
+café. Free orders count in these order-based metrics. An input without
+mixed-category orders returns no pairs.
+
+Results are available in the temporary `cafe_category_pairs` view for follow-up
+queries in the same connection. The displayed result sorts by shared orders,
+then category names.
 
 ## Input contract and metric rules
 
@@ -113,18 +136,24 @@ against real data. Do not run the sample loader in that connection.
 
 ```sh
 psql -X -v ON_ERROR_STOP=1 -d cafe_analysis -f tests/category_revenue.sql
+psql -X -v ON_ERROR_STOP=1 -d cafe_analysis -f tests/category_pairs.sql
 ```
 
-The regression script uses temporary fixtures inside a rolled-back transaction.
-It checks normalization, tied ranks, order counts, excluded rows, reconciliation,
-all-free orders, empty input, decimal precision and non-finite numeric values.
+Each regression script uses temporary fixtures inside a rolled-back transaction.
+The revenue checks cover normalization, tied ranks, order counts, excluded rows,
+reconciliation, all-free orders, empty input, decimal precision and non-finite
+numeric values. The pair checks cover the synthetic example, asymmetric
+confidence, lift above and below 1, repeated lines, multi-category baskets,
+normalization, excluded rows, free orders and inputs with no pairs.
 
 ## Project files and next step
 
 - [Analysis plan](docs/analysis-plan.md): methodology and dataset requirements.
 - [Quality checks](sql/data_quality.sql): missing values, statuses and repeated rows.
 - [Revenue analysis](sql/category_revenue.sql): category rankings and an exclusion audit.
-- [Synthetic data](sql/sample_data.sql) and [regression checks](tests/category_revenue.sql).
+- [Category pairs](sql/category_pairs.sql): support, confidence and lift.
+- [Synthetic data](sql/sample_data.sql), [revenue checks](tests/category_revenue.sql)
+  and [pair checks](tests/category_pairs.sql).
 
 Next: choose and document a licensed real dataset, map its fields and statuses,
 then produce the category revenue chart and evidence-based written insights.
