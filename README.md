@@ -9,7 +9,7 @@ business findings have been validated. The included sample is synthetic.
 ## Run the demonstration
 
 Use PostgreSQL 14 or newer with the psql command-line client. Create a development
-database once, then run the six scripts in the same connection:
+database once, then run the eight scripts in the same connection:
 
 ```sh
 createdb cafe_analysis
@@ -18,6 +18,8 @@ psql -X -v ON_ERROR_STOP=1 -d cafe_analysis \
   -f sql/data_quality.sql \
   -f sql/category_revenue.sql \
   -f sql/order_value.sql \
+  -f sql/order_value_distribution.sql \
+  -f sql/dashboard_kpis.sql \
   -f sql/basket_mix.sql \
   -f sql/category_pairs.sql
 ```
@@ -47,6 +49,32 @@ The [order value query](sql/order_value.sql) counts each order ID once across
 categories. An order with at least one eligible line counts, and only its eligible
 lines contribute to its value. A free order counts in the average. With no
 eligible orders, the query returns zero orders, zero revenue and a `NULL` average.
+
+### Dashboard KPIs and order value distribution
+
+The [dashboard KPI view](sql/dashboard_kpis.sql) returns a single row of metrics
+from eligible order lines. The [order value distribution](sql/order_value_distribution.sql)
+adds the minimum, median, maximum and number of zero-value orders. Both scripts
+run after category revenue in the same session.
+
+| Synthetic metric | Expected value |
+| --- | ---: |
+| Eligible order lines | 6 |
+| Distinct orders | 4 |
+| Active categories | 3 |
+| Units sold | 10 |
+| Gross revenue | 375 |
+| Average order value | 93.75 |
+| Units per order | 2.5 |
+| Revenue per unit | 37.5 |
+| Median order value | 100 |
+| Minimum / maximum order value | 0 / 175 |
+| Zero-value orders | 1 |
+
+The median is the average of the two middle order values (50 and 150);
+for an odd order count it is the middle value. With no eligible orders,
+counts and gross revenue are zero while ratios and distribution statistics
+are `NULL`. A free eligible order is included in counts and distribution.
 
 ### Basket mix
 
@@ -137,6 +165,7 @@ against real data. Do not run the sample loader in that connection.
 ```sh
 psql -X -v ON_ERROR_STOP=1 -d cafe_analysis -f tests/category_revenue.sql
 psql -X -v ON_ERROR_STOP=1 -d cafe_analysis -f tests/category_pairs.sql
+psql -X -v ON_ERROR_STOP=1 -d cafe_analysis -f tests/dashboard_metrics.sql
 ```
 
 Each regression script uses temporary fixtures inside a rolled-back transaction.
@@ -144,11 +173,17 @@ The revenue checks cover normalization, tied ranks, order counts, excluded rows,
 reconciliation, all-free orders, empty input, decimal precision and non-finite
 numeric values. The pair checks cover the synthetic example, asymmetric
 confidence, lift above and below 1, repeated lines, multi-category baskets,
-normalization, excluded rows, free orders and inputs with no pairs.
+normalization, excluded rows, free orders and inputs with no pairs. The dashboard metrics checks cover the
+synthetic fixture, even and odd medians, normalized multi-line order IDs,
+excluded lines, free orders and empty input.
 
 ## Project files and next step
 
 - [Analysis plan](docs/analysis-plan.md): methodology and dataset requirements.
+- [Dataset validation checklist](docs/dataset-validation.md): source and reconciliation checks.
+- [Power BI dashboard design](docs/dashboard-design.md): planned report layout and validation.
+- [Dashboard KPIs](sql/dashboard_kpis.sql) and [order distribution](sql/order_value_distribution.sql).
+- [Dashboard metric checks](tests/dashboard_metrics.sql).
 - [Quality checks](sql/data_quality.sql): missing values, statuses and repeated rows.
 - [Revenue analysis](sql/category_revenue.sql): category rankings and an exclusion audit.
 - [Category pairs](sql/category_pairs.sql): support, confidence and lift.
@@ -156,5 +191,6 @@ normalization, excluded rows, free orders and inputs with no pairs.
   and [pair checks](tests/category_pairs.sql).
 
 Next: choose and document a licensed real dataset, map its fields and statuses,
-then produce the category revenue chart and evidence-based written insights.
+then build the planned Power BI dashboard and write evidence-based insights.
+The dashboard design is a specification; no PBIX or real-data report is included.
 
