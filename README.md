@@ -160,12 +160,29 @@ against real data. Do not run the sample loader in that connection.
 - The audit assigns each excluded row its first matching reason: status, order ID,
   category, quantity, then price. It reports a zeroed audit for an empty input.
 
+## Export dashboard data for Power BI
+
+From the repository root, run the following with psql (create `exports/` first if using a shell other than Bash):
+
+```sh
+mkdir -p exports
+psql -X -v ON_ERROR_STOP=1 -d cafe_analysis -f sql/sample_data.sql -f sql/export_dashboard.sql
+```
+
+This exports six aggregate CSVs (KPI, category revenue, order distribution,
+basket mix, category pairs and audit) using a single database snapshot. To use
+validated real data, omit `sql/sample_data.sql` and connect to its staging
+database. The exports are ignored by Git. See the [dashboard design](docs/dashboard-design.md)
+for import types, percentage formatting and reconciliation guidance. No PBIX
+file or validated real-data dashboard is included.
+
 ## Validate the SQL
 
 ```sh
 psql -X -v ON_ERROR_STOP=1 -d cafe_analysis -f tests/category_revenue.sql
 psql -X -v ON_ERROR_STOP=1 -d cafe_analysis -f tests/category_pairs.sql
 psql -X -v ON_ERROR_STOP=1 -d cafe_analysis -f tests/dashboard_metrics.sql
+psql -X -v ON_ERROR_STOP=1 -d cafe_analysis -f tests/basket_mix.sql
 ```
 
 Each regression script uses temporary fixtures inside a rolled-back transaction.
@@ -175,13 +192,15 @@ numeric values. The pair checks cover the synthetic example, asymmetric
 confidence, lift above and below 1, repeated lines, multi-category baskets,
 normalization, excluded rows, free orders and inputs with no pairs. The dashboard metrics checks cover the
 synthetic fixture, even and odd medians, normalized multi-line order IDs,
-excluded lines, free orders and empty input.
+excluded lines, free orders and empty input. The basket mix checks cover the
+synthetic totals, repeated categories, excluded lines, free orders and empty input.
 
 ## Project files and next step
 
 - [Analysis plan](docs/analysis-plan.md): methodology and dataset requirements.
 - [Dataset validation checklist](docs/dataset-validation.md): source and reconciliation checks.
-- [Power BI dashboard design](docs/dashboard-design.md): planned report layout and validation.
+- [Power BI dashboard design](docs/dashboard-design.md): report layout and validation.
+- [CSV export](sql/export_dashboard.sql): aggregate reporting data for Power BI.
 - [Dashboard KPIs](sql/dashboard_kpis.sql) and [order distribution](sql/order_value_distribution.sql).
 - [Dashboard metric checks](tests/dashboard_metrics.sql).
 - [Quality checks](sql/data_quality.sql): missing values, statuses and repeated rows.
